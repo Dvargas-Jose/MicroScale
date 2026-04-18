@@ -1,0 +1,1374 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>MicroMed</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:      #0d1117;
+  --s1:      #161b22;
+  --s2:      #1c2128;
+  --s3:      #21262d;
+  --b1:      #30363d;
+  --b2:      #3d444d;
+  --green:   #3fb950;
+  --green-d: #2ea043;
+  --green-l: rgba(63,185,80,.15);
+  --amber:   #e3b341;
+  --red:     #f85149;
+  --blue:    #58a6ff;
+  --text:    #e6edf3;
+  --muted:   #7d8590;
+  --dim:     #484f58;
+  --mono:    'Space Mono', monospace;
+  --sans:    'IBM Plex Sans', sans-serif;
+}
+
+/* ── RESET & BASE ── */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+}
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--b2); border-radius: 2px; }
+
+/* ── TOPBAR ── */
+#topbar {
+  height: 48px;
+  background: var(--s1);
+  border-bottom: 1px solid var(--b1);
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  gap: 8px;
+  flex-shrink: 0;
+  z-index: 100;
+}
+.logo {
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--green);
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+.logo em { color: var(--muted); font-style: normal; font-weight: 400; }
+.vd { width: 1px; height: 22px; background: var(--b1); flex-shrink: 0; }
+#statusDot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--dim); flex-shrink: 0; transition: .3s;
+}
+#statusDot.live { background: var(--green); box-shadow: 0 0 8px var(--green); animation: blink 2s infinite; }
+@keyframes blink { 0%,100%{opacity:1}50%{opacity:.4} }
+#statusLabel { font-family: var(--mono); font-size: 10px; color: var(--muted); white-space: nowrap; }
+
+.tb-btn {
+  height: 30px; padding: 0 10px;
+  background: transparent;
+  border: 1px solid var(--b1);
+  border-radius: 5px;
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 11px;
+  cursor: pointer;
+  display: flex; align-items: center; gap: 4px;
+  transition: .15s; white-space: nowrap; flex-shrink: 0;
+}
+.tb-btn:hover  { background: var(--s3); color: var(--text); border-color: var(--b2); }
+.tb-btn.g      { border-color: var(--green-d); color: var(--green); background: var(--green-l); }
+.tb-btn.g:hover{ background: rgba(63,185,80,.25); }
+.tb-btn.r      { border-color: rgba(248,81,73,.4); color: var(--red); }
+.tb-btn.r:hover{ background: rgba(248,81,73,.1); }
+.tb-btn i      { font-size: 13px; }
+
+#scaleReadout  { font-family: var(--mono); font-size: 10px; color: var(--muted); white-space: nowrap; margin-left: auto; }
+#scaleReadout span { color: var(--amber); }
+
+/* ── MAIN LAYOUT ── */
+#main { flex: 1; display: flex; overflow: hidden; position: relative; }
+
+/* ── LEFT TOOLBAR ── */
+#sidebar-tools {
+  width: 50px;
+  background: var(--s1);
+  border-right: 1px solid var(--b1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 0;
+  gap: 2px;
+  flex-shrink: 0;
+  overflow-y: auto;
+  z-index: 10;
+}
+.tsep { width: 32px; height: 1px; background: var(--b1); margin: 4px 0; }
+.tlbl { font-family: var(--mono); font-size: 7px; letter-spacing: .1em; color: var(--dim); text-transform: uppercase; }
+.tbtn {
+  width: 38px; height: 38px;
+  border-radius: 6px; border: 1px solid transparent;
+  background: transparent; cursor: pointer;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 2px; transition: .12s; position: relative;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.tbtn:hover  { background: var(--s3); border-color: var(--b1); }
+.tbtn.active { background: var(--green-l); border-color: var(--green); }
+.tbtn i { font-size: 16px; color: var(--muted); }
+.tbtn.active i { color: var(--green); }
+.tbtn .key { font-family: var(--mono); font-size: 7px; color: var(--dim); }
+.tbtn.active .key { color: rgba(63,185,80,.6); }
+
+/* Tooltip desktop-only */
+.tbtn .tt {
+  position: absolute; left: 46px; top: 50%; transform: translateY(-50%);
+  background: var(--s2); border: 1px solid var(--b2);
+  color: var(--text); font-family: var(--mono); font-size: 10px;
+  padding: 3px 8px; border-radius: 4px;
+  white-space: nowrap; pointer-events: none;
+  opacity: 0; transition: .15s; z-index: 200;
+}
+@media (hover: hover) { .tbtn:hover .tt { opacity: 1; } }
+
+/* ── CANVAS AREA ── */
+#canvasWrap {
+  flex: 1; position: relative;
+  background: #040507; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  touch-action: none;
+}
+#videoCanvas, #measureCanvas {
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%,-50%);
+  max-width: 100%; max-height: 100%;
+}
+#measureCanvas { z-index: 10; cursor: crosshair; touch-action: none; }
+
+#noCam {
+  display: flex; flex-direction: column;
+  align-items: center; gap: 14px;
+  z-index: 5; padding: 20px; text-align: center;
+}
+#noCam i { font-size: 48px; color: var(--dim); }
+#noCam p { font-family: var(--mono); font-size: 11px; color: var(--muted); line-height: 1.7; }
+.bigbtn {
+  padding: 12px 28px;
+  background: var(--green-l); border: 1px solid var(--green);
+  color: var(--green); font-family: var(--mono); font-size: 12px;
+  border-radius: 6px; cursor: pointer; transition: .15s;
+  touch-action: manipulation;
+}
+.bigbtn:hover { background: rgba(63,185,80,.25); }
+
+/* corner badges */
+#cornerBadges { position: absolute; bottom: 10px; left: 10px; display: flex; gap: 6px; z-index: 20; }
+.badge-custom {
+  font-family: var(--mono); font-size: 9px;
+  padding: 3px 7px; border-radius: 3px; border: 1px solid;
+}
+.badge-g { color: var(--green); border-color: var(--green); background: var(--green-l); }
+.badge-a { color: var(--amber); border-color: var(--amber); background: rgba(227,179,65,.1); }
+.badge-m { color: var(--muted); border-color: var(--b1); }
+
+/* xy readout */
+#xyBox {
+  position: absolute; top: 8px; right: 8px;
+  font-family: var(--mono); font-size: 10px; color: var(--muted);
+  background: rgba(13,17,23,.8); padding: 3px 8px;
+  border-radius: 4px; z-index: 20; pointer-events: none;
+}
+#xyBox span { color: var(--green); }
+
+/* zoom controls */
+#zoomCtrl {
+  position: absolute; bottom: 10px; right: 10px;
+  display: flex; gap: 4px; z-index: 20; align-items: center;
+}
+.zbtn {
+  width: 30px; height: 30px;
+  background: rgba(22,27,34,.9); border: 1px solid var(--b2);
+  color: var(--muted); font-size: 16px; border-radius: 5px;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  touch-action: manipulation;
+}
+.zbtn:hover { color: var(--text); }
+#zoomLbl { font-family: var(--mono); font-size: 9px; color: var(--muted); min-width: 32px; text-align: center; }
+
+/* drop zone */
+#dropZone {
+  position: absolute; inset: 12px;
+  display: none; align-items: center; justify-content: center;
+  flex-direction: column; gap: 10px;
+  border: 2px dashed var(--b2); border-radius: 8px;
+  background: rgba(13,17,23,.9); z-index: 30;
+}
+#dropZone.active { display: flex; }
+#dropZone p { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+/* ── RIGHT PANEL (desktop) ── */
+#rpanel {
+  width: 280px;
+  background: var(--s1);
+  border-left: 1px solid var(--b1);
+  display: flex; flex-direction: column;
+  overflow: hidden; flex-shrink: 0;
+  transition: width .25s;
+}
+.psec { border-bottom: 1px solid var(--b1); padding: 10px 12px; }
+.ptitle {
+  font-family: var(--mono); font-size: 8px;
+  letter-spacing: .15em; color: var(--dim);
+  text-transform: uppercase; margin-bottom: 8px;
+}
+.prow { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.prow label { font-size: 11px; color: var(--muted); min-width: 60px; }
+.prow input, .prow select {
+  flex: 1; height: 28px;
+  background: var(--s3); border: 1px solid var(--b1);
+  border-radius: 4px; color: var(--text);
+  font-family: var(--mono); font-size: 11px; padding: 0 8px; outline: none;
+}
+.prow input:focus { border-color: var(--blue); }
+.calib-val { font-family: var(--mono); font-size: 20px; color: var(--green); }
+.calib-sub { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+.opt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.opt-grid label {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 11px; color: var(--muted); cursor: pointer;
+}
+.opt-grid input[type=checkbox] { accent-color: var(--green); }
+
+#results-wrap { flex: 1; overflow-y: auto; }
+.rtable { width: 100%; border-collapse: collapse; font-size: 11px; }
+.rtable th {
+  position: sticky; top: 0; background: var(--s2);
+  font-family: var(--mono); font-size: 8px; letter-spacing: .08em;
+  color: var(--muted); text-transform: uppercase;
+  padding: 5px 8px; border-bottom: 1px solid var(--b1); text-align: left; font-weight: 400;
+}
+.rtable td { padding: 5px 8px; border-bottom: 1px solid rgba(48,54,61,.5); vertical-align: top; }
+.rtable tr:hover td { background: var(--s2); }
+.rn  { font-family: var(--mono); font-size: 10px; color: var(--green); }
+.rtool{ font-family: var(--mono); font-size: 9px; color: var(--muted); background: var(--s3); padding: 1px 5px; border-radius: 3px; }
+.rvals{ color: var(--text); font-size: 10px; line-height: 1.9; }
+.rvals b { color: var(--amber); font-weight: 500; }
+.rdel {
+  background: transparent; border: none; color: var(--dim);
+  cursor: pointer; font-size: 13px; padding: 2px 4px;
+  border-radius: 3px; touch-action: manipulation;
+}
+.rdel:hover { color: var(--red); background: rgba(248,81,73,.1); }
+.empty-st {
+  text-align: center; padding: 28px 12px;
+  color: var(--muted); font-family: var(--mono);
+  font-size: 10px; line-height: 1.9;
+}
+
+/* ── MOBILE BOTTOM BAR ── */
+#bottomBar {
+  display: none;
+  height: 56px;
+  background: var(--s1);
+  border-top: 1px solid var(--b1);
+  align-items: center; justify-content: space-around;
+  flex-shrink: 0; z-index: 100;
+}
+.bb-btn {
+  display: flex; flex-direction: column;
+  align-items: center; gap: 2px;
+  background: transparent; border: none;
+  color: var(--muted); cursor: pointer;
+  font-family: var(--sans); font-size: 9px;
+  padding: 6px 10px; border-radius: 8px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.bb-btn i { font-size: 20px; }
+.bb-btn.active { color: var(--green); }
+.bb-btn.active i { text-shadow: 0 0 10px var(--green); }
+
+/* ── MOBILE TOOL SHEET (Bootstrap offcanvas override) ── */
+.offcanvas {
+  background: var(--s2) !important;
+  border-color: var(--b1) !important;
+  color: var(--text) !important;
+}
+.offcanvas-header { border-bottom: 1px solid var(--b1) !important; }
+.offcanvas-title { font-family: var(--mono) !important; color: var(--green) !important; font-size: 13px !important; }
+.btn-close { filter: invert(1) brightness(.5); }
+
+/* Tool grid in offcanvas */
+.tool-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 12px;
+}
+.tool-card {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 14px 6px; border-radius: 8px;
+  border: 1px solid var(--b1); background: var(--s3);
+  cursor: pointer; touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: .15s;
+}
+.tool-card i { font-size: 22px; color: var(--muted); }
+.tool-card span { font-family: var(--mono); font-size: 9px; color: var(--muted); text-align: center; line-height: 1.3; }
+.tool-card.active { border-color: var(--green); background: var(--green-l); }
+.tool-card.active i, .tool-card.active span { color: var(--green); }
+
+/* Results offcanvas */
+#resultsSheet .offcanvas-body { padding: 0; }
+
+/* Camera select in offcanvas */
+.cam-sheet select {
+  width: 100%; height: 38px;
+  background: var(--s3); border: 1px solid var(--b2);
+  border-radius: 6px; color: var(--text);
+  font-family: var(--mono); font-size: 12px; padding: 0 10px;
+  margin-bottom: 10px; outline: none;
+}
+
+/* ── MODAL ── */
+#modal {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,.75);
+  display: none; align-items: center; justify-content: center;
+  z-index: 300; backdrop-filter: blur(4px);
+  padding: 16px;
+}
+#modal.show { display: flex; }
+.mbox {
+  background: var(--s2); border: 1px solid var(--b2);
+  border-radius: 12px; padding: 22px;
+  width: 100%; max-width: 360px;
+}
+.mbox h3 { font-family: var(--mono); font-size: 13px; margin-bottom: 4px; }
+.mbox p  { font-size: 11px; color: var(--muted); margin-bottom: 14px; line-height: 1.6; }
+.mfield { margin-bottom: 10px; }
+.mfield label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+.mfield input, .mfield select {
+  width: 100%; height: 36px;
+  background: var(--s3); border: 1px solid var(--b2);
+  border-radius: 5px; color: var(--text);
+  font-family: var(--mono); font-size: 12px; padding: 0 10px; outline: none;
+}
+.mfield input:focus { border-color: var(--blue); }
+.mbtns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+.mbtn {
+  height: 34px; padding: 0 16px; border-radius: 5px;
+  border: 1px solid; font-family: var(--mono); font-size: 11px;
+  cursor: pointer; transition: .12s; touch-action: manipulation;
+}
+.mbtn.ok { border-color: var(--green-d); background: var(--green-l); color: var(--green); }
+.mbtn.ok:hover { background: rgba(63,185,80,.25); }
+.mbtn.cancel { border-color: var(--b2); background: transparent; color: var(--muted); }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 768px) {
+  #sidebar-tools { display: none; }
+  #rpanel        { display: none; }
+  #bottomBar     { display: flex; }
+  #topbar        { padding: 0 8px; gap: 6px; }
+  #scaleReadout  { display: none; }
+  #zoomCtrl      { bottom: 66px; }
+  #cornerBadges  { bottom: 66px; }
+}
+@media (min-width: 769px) {
+  #bottomBar { display: none !important; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════ TOPBAR ══════════════════ -->
+<div id="topbar">
+  <span class="logo">Micro<em>Med</em></span>
+  <div class="vd d-none d-md-block"></div>
+  <div id="statusDot"></div>
+  <span id="statusLabel" class="d-none d-sm-inline">SIN SEÑAL</span>
+  <div class="vd d-none d-md-block"></div>
+
+  <!-- Camera select (desktop) -->
+  <div class="d-none d-md-flex align-items-center gap-2">
+    <select id="camSelectDesk" style="height:28px;background:var(--s3);border:1px solid var(--b1);border-radius:5px;color:var(--muted);font-family:var(--mono);font-size:10px;padding:0 6px;outline:none;max-width:150px">
+      <option value="">— cámara —</option>
+    </select>
+    <button class="tb-btn g" id="btnCam"><i class="bi bi-camera-video"></i> Cámara</button>
+    <button class="tb-btn" id="btnUpload"><i class="bi bi-upload"></i> Imagen</button>
+    <button class="tb-btn" id="btnCapture" disabled><i class="bi bi-pause"></i> Capturar</button>
+  </div>
+  <div class="vd d-none d-md-block"></div>
+  <div class="d-none d-md-flex gap-2">
+    <button class="tb-btn" id="btnSetScale"><i class="bi bi-rulers"></i> Set Scale</button>
+    <button class="tb-btn" id="btnScaleBar"><i class="bi bi-dash-lg"></i> Scale Bar</button>
+    <button class="tb-btn" id="btnExport"><i class="bi bi-download"></i> CSV</button>
+    <button class="tb-btn r" id="btnClear"><i class="bi bi-x"></i> Limpiar</button>
+  </div>
+
+  <span id="scaleReadout">escala: <span id="scaleVal">sin calibrar</span></span>
+
+  <!-- Mobile: menu button -->
+  <button class="tb-btn d-md-none ms-auto" data-bs-toggle="offcanvas" data-bs-target="#resultsSheet">
+    <i class="bi bi-list-ul"></i> <span id="mCountBadge" class="badge bg-success" style="font-size:9px">0</span>
+  </button>
+</div>
+
+<!-- ══════════════════ MAIN ══════════════════ -->
+<div id="main">
+
+  <!-- LEFT TOOLBAR (desktop) -->
+  <div id="sidebar-tools">
+    <span class="tlbl">SEL</span>
+    <button class="tbtn active" id="t-line" onclick="setTool('line')">
+      <i class="bi bi-slash-lg"></i><span class="key">L</span>
+      <span class="tt">Línea</span>
+    </button>
+    <button class="tbtn" id="t-rect" onclick="setTool('rect')">
+      <i class="bi bi-bounding-box"></i><span class="key">R</span>
+      <span class="tt">Rectángulo</span>
+    </button>
+    <button class="tbtn" id="t-oval" onclick="setTool('oval')">
+      <i class="bi bi-circle"></i><span class="key">E</span>
+      <span class="tt">Elipse</span>
+    </button>
+    <button class="tbtn" id="t-polygon" onclick="setTool('polygon')">
+      <i class="bi bi-pentagon"></i><span class="key">P</span>
+      <span class="tt">Polígono (dbl-click cierra)</span>
+    </button>
+    <button class="tbtn" id="t-freehand" onclick="setTool('freehand')">
+      <i class="bi bi-pencil-fill"></i><span class="key">F</span>
+      <span class="tt">Freehand</span>
+    </button>
+    <div class="tsep"></div>
+    <span class="tlbl">MED</span>
+    <button class="tbtn" id="t-angle" onclick="setTool('angle')">
+      <i class="bi bi-triangle"></i><span class="key">A</span>
+      <span class="tt">Ángulo (3 puntos)</span>
+    </button>
+    <button class="tbtn" id="t-point" onclick="setTool('point')">
+      <i class="bi bi-plus-circle-dotted"></i><span class="key">C</span>
+      <span class="tt">Punto / Contador</span>
+    </button>
+    <div class="tsep"></div>
+    <span class="tlbl">CAL</span>
+    <button class="tbtn" id="t-calib" onclick="setTool('calib')">
+      <i class="bi bi-rulers"></i><span class="key">K</span>
+      <span class="tt">Calibrar escala</span>
+    </button>
+  </div>
+
+  <!-- CANVAS -->
+  <div id="canvasWrap">
+    <canvas id="videoCanvas"></canvas>
+    <canvas id="measureCanvas"></canvas>
+
+    <div id="noCam">
+      <i class="bi bi-camera-video-off"></i>
+      <p>Conecta tu microscopio USB<br>y activa la cámara</p>
+      <button class="bigbtn" onclick="startCamera()"><i class="bi bi-play-fill"></i> Iniciar Cámara</button>
+      <button class="bigbtn" style="background:transparent;border-color:var(--b2);color:var(--muted);margin-top:4px" onclick="document.getElementById('fileIn').click()">
+        <i class="bi bi-image"></i> Abrir Imagen
+      </button>
+    </div>
+
+    <div id="cornerBadges">
+      <span class="badge-custom badge-g" id="toolBadge">LÍNEA</span>
+      <span class="badge-custom badge-a" id="zoomBadge">100%</span>
+    </div>
+    <div id="xyBox">x: <span id="xVal">—</span> &nbsp; y: <span id="yVal">—</span></div>
+    <div id="zoomCtrl">
+      <button class="zbtn" onclick="changeZoom(-0.25)">−</button>
+      <span id="zoomLbl">1×</span>
+      <button class="zbtn" onclick="changeZoom(0.25)">+</button>
+    </div>
+    <div id="dropZone">
+      <i class="bi bi-cloud-upload" style="font-size:40px;color:var(--b2)"></i>
+      <p>Suelta imagen aquí</p>
+    </div>
+    <input type="file" id="fileIn" accept="image/*" style="display:none" capture="environment">
+  </div>
+
+  <!-- RIGHT PANEL (desktop) -->
+  <div id="rpanel">
+    <!-- Calibración -->
+    <div class="psec">
+      <div class="ptitle">Calibración Espacial</div>
+      <div class="calib-val" id="calibDisplay">—</div>
+      <div class="calib-sub" id="calibDesc">Sin calibrar — usa herramienta Cal</div>
+      <div class="d-flex gap-2 mt-2">
+        <button class="tb-btn g" style="font-size:10px;flex:1" onclick="openSetScale()">Set Scale</button>
+        <button class="tb-btn" style="font-size:10px" onclick="resetCalib()">Reset</button>
+      </div>
+    </div>
+
+    <!-- Camera select desktop panel -->
+    <div class="psec">
+      <div class="ptitle">Cámara</div>
+      <div class="prow">
+        <select id="camSelectPanel" onchange="syncCamSelect('panel')">
+          <option value="">— seleccionar —</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Mediciones activas -->
+    <div class="psec">
+      <div class="ptitle">Mediciones activas</div>
+      <div class="opt-grid">
+        <label><input type="checkbox" id="m-area" checked> Área</label>
+        <label><input type="checkbox" id="m-perim" checked> Perímetro</label>
+        <label><input type="checkbox" id="m-feret" checked> Feret</label>
+        <label><input type="checkbox" id="m-circ" checked> Circularidad</label>
+        <label><input type="checkbox" id="m-centroid" checked> Centroide</label>
+        <label><input type="checkbox" id="m-angle" checked> Ángulo</label>
+      </div>
+    </div>
+
+    <div class="ptitle" style="padding:8px 12px 2px">
+      Resultados <span id="countBadge" style="font-family:var(--mono);font-size:9px;background:var(--s3);padding:1px 6px;border-radius:3px;color:var(--green)">0</span>
+    </div>
+    <div id="results-wrap"><div id="resultsInner"></div></div>
+
+    <div class="d-flex gap-2 p-2" style="border-top:1px solid var(--b1)">
+      <button class="tb-btn" style="flex:1;font-size:10px" onclick="exportCSV()"><i class="bi bi-download"></i> CSV</button>
+      <button class="tb-btn r" style="font-size:10px" onclick="clearAll()"><i class="bi bi-trash"></i> Limpiar</button>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- ══════════════════ MOBILE BOTTOM BAR ══════════════════ -->
+<div id="bottomBar">
+  <button class="bb-btn" id="bbCam" onclick="mobileStartCamera()">
+    <i class="bi bi-camera-video"></i><span>Cámara</span>
+  </button>
+  <button class="bb-btn" data-bs-toggle="offcanvas" data-bs-target="#toolSheet">
+    <i class="bi bi-tools"></i><span>Herramienta</span>
+  </button>
+  <button class="bb-btn" onclick="document.getElementById('fileIn').click()">
+    <i class="bi bi-image"></i><span>Imagen</span>
+  </button>
+  <button class="bb-btn" onclick="toggleCapture()">
+    <i class="bi bi-pause-circle" id="bbCaptureIcon"></i><span id="bbCaptureLabel">Capturar</span>
+  </button>
+  <button class="bb-btn" data-bs-toggle="offcanvas" data-bs-target="#resultsSheet">
+    <i class="bi bi-list-ul"></i><span>Resultados</span>
+  </button>
+</div>
+
+<!-- ══════════ MOBILE OFFCANVAS: TOOLS ══════════ -->
+<div class="offcanvas offcanvas-bottom" style="height:auto;max-height:70vh" tabindex="-1" id="toolSheet">
+  <div class="offcanvas-header py-2">
+    <h5 class="offcanvas-title">Herramienta de medición</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+  </div>
+  <div class="offcanvas-body p-0">
+    <div class="tool-grid">
+      <div class="tool-card active" id="mc-line" onclick="setTool('line');closeSheet('toolSheet')">
+        <i class="bi bi-slash-lg"></i><span>Línea</span>
+      </div>
+      <div class="tool-card" id="mc-rect" onclick="setTool('rect');closeSheet('toolSheet')">
+        <i class="bi bi-bounding-box"></i><span>Rect.</span>
+      </div>
+      <div class="tool-card" id="mc-oval" onclick="setTool('oval');closeSheet('toolSheet')">
+        <i class="bi bi-circle"></i><span>Elipse</span>
+      </div>
+      <div class="tool-card" id="mc-polygon" onclick="setTool('polygon');closeSheet('toolSheet')">
+        <i class="bi bi-pentagon"></i><span>Polígono</span>
+      </div>
+      <div class="tool-card" id="mc-freehand" onclick="setTool('freehand');closeSheet('toolSheet')">
+        <i class="bi bi-pencil-fill"></i><span>Freehand</span>
+      </div>
+      <div class="tool-card" id="mc-angle" onclick="setTool('angle');closeSheet('toolSheet')">
+        <i class="bi bi-triangle"></i><span>Ángulo</span>
+      </div>
+      <div class="tool-card" id="mc-point" onclick="setTool('point');closeSheet('toolSheet')">
+        <i class="bi bi-plus-circle-dotted"></i><span>Punto</span>
+      </div>
+      <div class="tool-card" id="mc-calib" onclick="setTool('calib');closeSheet('toolSheet')">
+        <i class="bi bi-rulers"></i><span>Calibrar</span>
+      </div>
+    </div>
+
+    <!-- Calibración rápida en mobile -->
+    <div style="padding:0 12px 12px">
+      <div class="ptitle" style="margin-bottom:6px">Calibración</div>
+      <div style="font-family:var(--mono);font-size:18px;color:var(--green)" id="calibDisplayM">—</div>
+      <div style="font-size:10px;color:var(--muted);margin-bottom:8px" id="calibDescM">Sin calibrar</div>
+      <div class="d-flex gap-2">
+        <button class="tb-btn g" style="flex:1;font-size:10px" onclick="openSetScale()">Set Scale</button>
+        <button class="tb-btn" style="font-size:10px" onclick="resetCalib()">Reset</button>
+        <button class="tb-btn" style="font-size:10px" onclick="toggleScaleBar()"><i class="bi bi-dash-lg"></i></button>
+      </div>
+    </div>
+
+    <!-- Opciones mediciones mobile -->
+    <div style="padding:0 12px 16px;border-top:1px solid var(--b1);padding-top:12px">
+      <div class="ptitle" style="margin-bottom:6px">Mediciones</div>
+      <div class="opt-grid">
+        <label><input type="checkbox" id="mm-area" checked> Área</label>
+        <label><input type="checkbox" id="mm-perim" checked> Perímetro</label>
+        <label><input type="checkbox" id="mm-feret" checked> Feret</label>
+        <label><input type="checkbox" id="mm-circ" checked> Circularidad</label>
+        <label><input type="checkbox" id="mm-centroid" checked> Centroide</label>
+        <label><input type="checkbox" id="mm-angle" checked> Ángulo</label>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ MOBILE OFFCANVAS: RESULTS ══════════ -->
+<div class="offcanvas offcanvas-end" style="width:min(320px,92vw)" tabindex="-1" id="resultsSheet">
+  <div class="offcanvas-header py-2" style="border-bottom:1px solid var(--b1)">
+    <h5 class="offcanvas-title">
+      Resultados <span id="countBadgeM" style="font-family:var(--mono);font-size:9px;background:var(--s3);padding:1px 6px;border-radius:3px;color:var(--green)">0</span>
+    </h5>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+  </div>
+  <div class="offcanvas-body p-0" style="display:flex;flex-direction:column">
+    <!-- Camera select en mobile -->
+    <div class="psec cam-sheet">
+      <div class="ptitle">Cámara</div>
+      <select id="camSelectMobile" onchange="syncCamSelect('mobile')">
+        <option value="">— seleccionar cámara —</option>
+      </select>
+      <button class="tb-btn g" style="width:100%;justify-content:center;font-size:11px" onclick="startCamera()">
+        <i class="bi bi-camera-video"></i> Iniciar / Cambiar cámara
+      </button>
+    </div>
+    <div style="flex:1;overflow-y:auto" id="results-wrap-m"><div id="resultsInnerM"></div></div>
+    <div class="d-flex gap-2 p-2" style="border-top:1px solid var(--b1)">
+      <button class="tb-btn" style="flex:1;font-size:10px" onclick="exportCSV()"><i class="bi bi-download"></i> CSV</button>
+      <button class="tb-btn r" style="font-size:10px" onclick="clearAll()"><i class="bi bi-trash"></i> Limpiar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ MODAL SET SCALE ══════════ -->
+<div id="modal">
+  <div class="mbox">
+    <h3>Set Scale — Calibración</h3>
+    <p>Dibuja con la herramienta <b>Cal</b> sobre una referencia conocida, luego ingresa la distancia real.</p>
+    <div class="mfield">
+      <label>Distancia en píxeles</label>
+      <input type="number" id="mPx" placeholder="px" min="1" step="0.1" inputmode="decimal">
+    </div>
+    <div class="mfield">
+      <label>Distancia real conocida</label>
+      <input type="number" id="mReal" placeholder="ej. 100" min="0.001" step="any" inputmode="decimal">
+    </div>
+    <div class="mfield">
+      <label>Unidad</label>
+      <select id="mUnit">
+        <option value="µm">µm — micrómetros</option>
+        <option value="mm">mm — milímetros</option>
+        <option value="nm">nm — nanómetros</option>
+        <option value="cm">cm — centímetros</option>
+        <option value="px">px — sin calibrar</option>
+      </select>
+    </div>
+    <div class="mbtns">
+      <button class="mbtn cancel" onclick="closeModal()">Cancelar</button>
+      <button class="mbtn ok" onclick="applyScale()">Aplicar</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// ══════════════════════════════════════════════════════════
+// ESTADO
+// ══════════════════════════════════════════════════════════
+const vc   = document.getElementById('videoCanvas');
+const mc   = document.getElementById('measureCanvas');
+const vctx = vc.getContext('2d');
+const mctx = mc.getContext('2d');
+
+let stream = null, animVid = null, captured = false, imgLoaded = false;
+let currentTool = 'line';
+let zoom = 1;
+let measurements = [], mCount = 0;
+let calibration = { pxPerUnit: 1, unit: 'px', calibrated: false };
+let drawing = false, startX = 0, startY = 0;
+let currentPoints = [], freehandPath = [], calibLine = null;
+let scaleBarVisible = false;
+let activeVideoEl = null;
+
+const TOOL_COLORS = {
+  line:'#ffff00', rect:'#00ff7f', oval:'#00cfff',
+  polygon:'#ff8800', freehand:'#ff88ff', angle:'#ff4444',
+  point:'#ff4444', calib:'#ffffff'
+};
+const TOOL_NAMES = {
+  line:'LÍNEA', rect:'RECT', oval:'ELIPSE', polygon:'POLÍGONO',
+  freehand:'FREEHAND', angle:'ÁNGULO', point:'PUNTO', calib:'CAL'
+};
+
+// ══════════════════════════════════════════════════════════
+// CÁMARA
+// ══════════════════════════════════════════════════════════
+async function populateCameras() {
+  try {
+    const tmp = await navigator.mediaDevices.getUserMedia({ video: true });
+    tmp.getTracks().forEach(t => t.stop());
+  } catch(e) {}
+  try {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const cams = devices.filter(d => d.kind === 'videoinput');
+    const selectors = ['camSelectDesk', 'camSelectPanel', 'camSelectMobile'];
+    selectors.forEach(id => {
+      const sel = document.getElementById(id);
+      const prev = sel.value;
+      sel.innerHTML = cams.length
+        ? cams.map((c,i) => `<option value="${c.deviceId}">${c.label || 'Cámara '+(i+1)}</option>`).join('')
+        : '<option value="">Sin cámaras detectadas</option>';
+      if (prev && sel.querySelector(`option[value="${prev}"]`)) sel.value = prev;
+    });
+    const lbl = cams.length === 1 ? '1 cám.' : cams.length + ' cáms.';
+    document.getElementById('statusLabel').textContent = cams.length ? lbl : 'SIN CÁMARA';
+  } catch(e) {}
+}
+
+function syncCamSelect(source) {
+  const ids = { desk:'camSelectDesk', panel:'camSelectPanel', mobile:'camSelectMobile' };
+  const val = document.getElementById(ids[source]).value;
+  Object.values(ids).forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = val;
+  });
+}
+
+function getSelectedCamera() {
+  return document.getElementById('camSelectDesk').value ||
+         document.getElementById('camSelectPanel').value ||
+         document.getElementById('camSelectMobile').value || '';
+}
+
+async function startCamera() {
+  const deviceId = getSelectedCamera();
+  const videoConstraint = deviceId
+    ? { deviceId: { exact: deviceId }, width:{ideal:1920}, height:{ideal:1080} }
+    : { facingMode: 'environment', width:{ideal:1920}, height:{ideal:1080} };
+  try {
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    stream = await navigator.mediaDevices.getUserMedia({ video: videoConstraint, audio: false });
+    captured = false; imgLoaded = false;
+    document.getElementById('noCam').style.display = 'none';
+    setStatus(true, 'EN VIVO');
+    document.getElementById('btnCapture').disabled = false;
+
+    if (activeVideoEl) activeVideoEl.remove();
+    activeVideoEl = document.createElement('video');
+    activeVideoEl.srcObject = stream;
+    activeVideoEl.playsInline = true;
+    activeVideoEl.muted = true;
+    activeVideoEl.autoplay = true;
+    document.body.appendChild(activeVideoEl);
+    activeVideoEl.style.display = 'none';
+
+    activeVideoEl.onloadedmetadata = () => {
+      resizeCanvases(activeVideoEl.videoWidth, activeVideoEl.videoHeight);
+      drawLoop();
+    };
+
+    document.getElementById('btnCam').innerHTML = '<i class="bi bi-stop-fill"></i> Detener';
+    document.getElementById('btnCam').onclick = stopCamera;
+    document.getElementById('bbCam').innerHTML = '<i class="bi bi-stop-fill" style="font-size:20px"></i><span>Detener</span>';
+
+    await populateCameras();
+    if (deviceId) {
+      ['camSelectDesk','camSelectPanel','camSelectMobile'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = deviceId;
+      });
+    }
+  } catch(e) {
+    alert('Error al acceder a la cámara: ' + e.message);
+  }
+}
+
+function mobileStartCamera() {
+  if (stream) { stopCamera(); return; }
+  startCamera();
+}
+
+function stopCamera() {
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  if (animVid) cancelAnimationFrame(animVid);
+  captured = false;
+  setStatus(false, 'SIN SEÑAL');
+  document.getElementById('btnCapture').disabled = true;
+  document.getElementById('btnCam').innerHTML = '<i class="bi bi-camera-video"></i> Cámara';
+  document.getElementById('btnCam').onclick = startCamera;
+  document.getElementById('bbCam').innerHTML = '<i class="bi bi-camera-video" style="font-size:20px"></i><span>Cámara</span>';
+}
+
+function drawLoop() {
+  if (!stream || captured || !activeVideoEl) return;
+  vctx.drawImage(activeVideoEl, 0, 0, vc.width, vc.height);
+  animVid = requestAnimationFrame(drawLoop);
+}
+
+function toggleCapture() {
+  if (!stream && !imgLoaded) return;
+  captured = !captured;
+  if (captured) {
+    if (animVid) cancelAnimationFrame(animVid);
+    document.getElementById('bbCaptureLabel').textContent = 'Reanudar';
+    document.getElementById('bbCaptureIcon').className = 'bi bi-play-circle';
+    document.getElementById('btnCapture').innerHTML = '<i class="bi bi-play"></i> Reanudar';
+  } else {
+    document.getElementById('bbCaptureLabel').textContent = 'Capturar';
+    document.getElementById('bbCaptureIcon').className = 'bi bi-pause-circle';
+    document.getElementById('btnCapture').innerHTML = '<i class="bi bi-pause"></i> Capturar';
+    if (stream) drawLoop();
+  }
+}
+
+function loadImage(file) {
+  const img = new Image();
+  img.onload = () => {
+    resizeCanvases(img.width, img.height);
+    vctx.drawImage(img, 0, 0);
+    imgLoaded = true; captured = true;
+    document.getElementById('noCam').style.display = 'none';
+    document.getElementById('btnCapture').disabled = false;
+    setStatus(true, 'IMAGEN');
+    redrawMeasurements();
+  };
+  img.src = URL.createObjectURL(file);
+}
+
+function resizeCanvases(W, H) {
+  const wrap = document.getElementById('canvasWrap');
+  const maxW = wrap.clientWidth - 4, maxH = wrap.clientHeight - 4;
+  const scale = Math.min(maxW / W, maxH / H) * zoom;
+  vc.width = mc.width = Math.round(W * scale);
+  vc.height = mc.height = Math.round(H * scale);
+  vc.dataset.origW = W; vc.dataset.origH = H;
+}
+
+function setStatus(live, label) {
+  const dot = document.getElementById('statusDot');
+  dot.className = live ? 'live' : '';
+  document.getElementById('statusLabel').textContent = label;
+}
+
+// ══════════════════════════════════════════════════════════
+// HERRAMIENTAS
+// ══════════════════════════════════════════════════════════
+function setTool(t) {
+  currentTool = t;
+  document.querySelectorAll('.tbtn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tool-card').forEach(b => b.classList.remove('active'));
+  const db = document.getElementById('t-' + t); if (db) db.classList.add('active');
+  const mb = document.getElementById('mc-' + t); if (mb) mb.classList.add('active');
+  document.getElementById('toolBadge').textContent = TOOL_NAMES[t] || t.toUpperCase();
+  currentPoints = []; freehandPath = []; drawing = false;
+  redrawMeasurements();
+}
+
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  const map = { l:'line', r:'rect', e:'oval', p:'polygon', f:'freehand', a:'angle', c:'point', k:'calib' };
+  if (map[e.key.toLowerCase()]) setTool(map[e.key.toLowerCase()]);
+  if (e.key === 'Escape') { drawing=false; currentPoints=[]; freehandPath=[]; calibLine=null; redrawMeasurements(); }
+});
+
+function closeSheet(id) {
+  const el = document.getElementById(id);
+  const bs = bootstrap.Offcanvas.getInstance(el);
+  if (bs) bs.hide();
+}
+
+// ══════════════════════════════════════════════════════════
+// COORDENADAS — MOUSE + TOUCH
+// ══════════════════════════════════════════════════════════
+function getPos(e) {
+  const r = mc.getBoundingClientRect();
+  const src = e.changedTouches ? e.changedTouches[0] : e;
+  return { x: src.clientX - r.left, y: src.clientY - r.top };
+}
+
+function onDown(e) {
+  if (e.touches && e.touches.length > 1) return;
+  e.preventDefault();
+  const p = getPos(e);
+  if (currentTool === 'point') { addPointMeasurement(p.x, p.y); return; }
+  if (currentTool === 'polygon' || currentTool === 'angle') {
+    currentPoints.push({ x:p.x, y:p.y });
+    if (currentTool === 'angle' && currentPoints.length === 3) finishAngle();
+    return;
+  }
+  if (currentTool === 'freehand') { freehandPath = [{x:p.x,y:p.y}]; drawing = true; return; }
+  if (currentTool === 'calib') {
+    if (!drawing) { startX=p.x; startY=p.y; drawing=true; calibLine=null; }
+    return;
+  }
+  startX=p.x; startY=p.y; drawing=true;
+}
+
+function onMove(e) {
+  if (e.touches && e.touches.length > 1) return;
+  e.preventDefault();
+  const p = getPos(e);
+  document.getElementById('xVal').textContent = p.x.toFixed(0);
+  document.getElementById('yVal').textContent = p.y.toFixed(0);
+  if (currentTool === 'freehand' && drawing) { freehandPath.push({x:p.x,y:p.y}); }
+  if (!drawing) {
+    if (currentTool === 'calib' && calibLine) {
+      redrawMeasurements(); drawCalibPreview(calibLine.x1,calibLine.y1,p.x,p.y);
+    }
+    return;
+  }
+  redrawMeasurements();
+  const col = TOOL_COLORS[currentTool];
+  if (currentTool==='line'||currentTool==='calib') drawLinePreview(startX,startY,p.x,p.y,col);
+  else if (currentTool==='rect') drawRectPreview(startX,startY,p.x-startX,p.y-startY,col);
+  else if (currentTool==='oval') drawOvalPreview(startX,startY,p.x,p.y,col);
+  else if (currentTool==='freehand') {
+    mctx.beginPath(); mctx.strokeStyle=col; mctx.lineWidth=1.5;
+    freehandPath.forEach((pt,i)=>{ if(i===0) mctx.moveTo(pt.x,pt.y); else mctx.lineTo(pt.x,pt.y); });
+    mctx.stroke();
+  }
+}
+
+function onUp(e) {
+  e.preventDefault();
+  if (!drawing) return;
+  const p = getPos(e);
+  if (currentTool==='calib') {
+    calibLine={x1:startX,y1:startY,x2:p.x,y2:p.y};
+    drawing=false;
+    document.getElementById('mPx').value = dist(startX,startY,p.x,p.y).toFixed(1);
+    openSetScale(); return;
+  }
+  if (currentTool==='freehand') { drawing=false; finishFreehand(); return; }
+  if (currentTool==='line') finishLine(startX,startY,p.x,p.y);
+  else if (currentTool==='rect') finishRect(startX,startY,p.x,p.y);
+  else if (currentTool==='oval') finishOval(startX,startY,p.x,p.y);
+  drawing=false;
+}
+
+function onDblClick(e) {
+  if (currentTool==='polygon' && currentPoints.length>=3) finishPolygon();
+}
+
+mc.addEventListener('mousedown', onDown);
+mc.addEventListener('mousemove', onMove);
+mc.addEventListener('mouseup',   onUp);
+mc.addEventListener('dblclick',  onDblClick);
+mc.addEventListener('touchstart', onDown, { passive:false });
+mc.addEventListener('touchmove',  onMove, { passive:false });
+mc.addEventListener('touchend',   onUp,   { passive:false });
+
+// drag-and-drop image
+const wrap = document.getElementById('canvasWrap');
+const dz   = document.getElementById('dropZone');
+wrap.addEventListener('dragover',  e=>{ e.preventDefault(); dz.classList.add('active'); });
+wrap.addEventListener('dragleave', ()=> dz.classList.remove('active'));
+wrap.addEventListener('drop', e=>{ e.preventDefault(); dz.classList.remove('active'); if(e.dataTransfer.files[0]) loadImage(e.dataTransfer.files[0]); });
+document.getElementById('fileIn').addEventListener('change', e=>{ if(e.target.files[0]) loadImage(e.target.files[0]); });
+
+document.getElementById('btnCapture').addEventListener('click', toggleCapture);
+document.getElementById('btnCam').addEventListener('click', startCamera);
+document.getElementById('btnSetScale').addEventListener('click', openSetScale);
+document.getElementById('btnScaleBar').addEventListener('click', toggleScaleBar);
+document.getElementById('btnExport').addEventListener('click', exportCSV);
+document.getElementById('btnClear').addEventListener('click', clearAll);
+
+// Sync checkboxes desktop ↔ mobile
+['area','perim','feret','circ','centroid','angle'].forEach(k => {
+  document.getElementById('m-'+k).addEventListener('change', function(){
+    document.getElementById('mm-'+k).checked = this.checked;
+  });
+  document.getElementById('mm-'+k).addEventListener('change', function(){
+    document.getElementById('m-'+k).checked = this.checked;
+  });
+});
+
+// Sync camera selects
+['camSelectDesk','camSelectPanel','camSelectMobile'].forEach(id => {
+  document.getElementById(id).addEventListener('change', () => {
+    const val = document.getElementById(id).value;
+    ['camSelectDesk','camSelectPanel','camSelectMobile'].forEach(oid => {
+      if (oid !== id) document.getElementById(oid).value = val;
+    });
+    if (stream) startCamera();
+  });
+});
+
+// ══════════════════════════════════════════════════════════
+// ALGORITMOS ImageJ
+// ══════════════════════════════════════════════════════════
+const dist = (x1,y1,x2,y2) => Math.sqrt((x2-x1)**2+(y2-y1)**2);
+
+function polygonArea(pts) {
+  let a=0;
+  for(let i=0;i<pts.length;i++){const j=(i+1)%pts.length;a+=pts[i].x*pts[j].y-pts[j].x*pts[i].y;}
+  return Math.abs(a/2);
+}
+function polygonPerimeter(pts) {
+  let p=0;
+  for(let i=0;i<pts.length;i++){const j=(i+1)%pts.length;p+=dist(pts[i].x,pts[i].y,pts[j].x,pts[j].y);}
+  return p;
+}
+function centroid(pts) {
+  return { x:pts.reduce((s,p)=>s+p.x,0)/pts.length, y:pts.reduce((s,p)=>s+p.y,0)/pts.length };
+}
+function feretDiameter(pts) {
+  let max=0;
+  for(let i=0;i<pts.length;i++) for(let j=i+1;j<pts.length;j++){const d=dist(pts[i].x,pts[i].y,pts[j].x,pts[j].y);if(d>max)max=d;}
+  return max;
+}
+function circularity(area,perim) { return perim===0?0:(4*Math.PI*area)/(perim*perim); }
+function lineAngle(x1,y1,x2,y2) { let a=Math.atan2(y1-y2,x2-x1)*180/Math.PI; return a<0?a+360:a; }
+function threePointAngle(p1,v,p2) {
+  const a=Math.abs(Math.atan2(p1.y-v.y,p1.x-v.x)-Math.atan2(p2.y-v.y,p2.x-v.x))*180/Math.PI;
+  return a>180?360-a:a;
+}
+function ellipseAxes(x1,y1,x2,y2) {
+  const a=Math.abs(x2-x1)/2, b=Math.abs(y2-y1)/2;
+  const h=((a-b)/(a+b))**2;
+  const perim=Math.PI*(a+b)*(1+(3*h)/(10+Math.sqrt(4-3*h)));
+  return { a, b, area:Math.PI*a*b, perim, cx:(x1+x2)/2, cy:(y1+y2)/2 };
+}
+function ellipsePoints(cx,cy,a,b,n=48) {
+  return Array.from({length:n},(_,i)=>{const t=2*Math.PI*i/n;return{x:cx+a*Math.cos(t),y:cy+b*Math.sin(t)};});
+}
+
+// unit helpers
+const unitLbl  = () => calibration.calibrated ? calibration.unit   : 'px';
+const unitLbl2 = () => calibration.calibrated ? calibration.unit+'²': 'px²';
+function toReal(px) {
+  if (!calibration.calibrated) return px.toFixed(1)+' px';
+  return (px/calibration.pxPerUnit).toFixed(3)+' '+calibration.unit;
+}
+function formatArea(a) {
+  if (!calibration.calibrated) return a.toFixed(1)+' px²';
+  return (a/calibration.pxPerUnit/calibration.pxPerUnit).toFixed(3)+' '+unitLbl2();
+}
+function getMO() {
+  return {
+    area:     document.getElementById('m-area').checked,
+    perim:    document.getElementById('m-perim').checked,
+    feret:    document.getElementById('m-feret').checked,
+    circ:     document.getElementById('m-circ').checked,
+    centroid: document.getElementById('m-centroid').checked,
+    angle:    document.getElementById('m-angle').checked,
+  };
+}
+
+// ══════════════════════════════════════════════════════════
+// FINISH TOOLS
+// ══════════════════════════════════════════════════════════
+function finishLine(x1,y1,x2,y2) {
+  const o=getMO(), vals={};
+  vals.longitud = toReal(dist(x1,y1,x2,y2));
+  if(o.angle) vals.ángulo = lineAngle(x1,y1,x2,y2).toFixed(2)+'°';
+  addMeasurement('line',{x1,y1,x2,y2},vals,[{x:x1,y:y1},{x:x2,y:y2}]);
+}
+function finishRect(x1,y1,x2,y2) {
+  const W=Math.abs(x2-x1),H=Math.abs(y2-y1),o=getMO(),vals={};
+  const pts=[{x:Math.min(x1,x2),y:Math.min(y1,y2)},{x:Math.max(x1,x2),y:Math.min(y1,y2)},{x:Math.max(x1,x2),y:Math.max(y1,y2)},{x:Math.min(x1,x2),y:Math.max(y1,y2)}];
+  vals.ancho=toReal(W); vals.alto=toReal(H);
+  if(o.area)    vals.área=formatArea(W*H);
+  if(o.perim)   vals.perímetro=toReal(2*(W+H));
+  if(o.feret)   vals.feret=toReal(feretDiameter(pts));
+  if(o.centroid){const c=centroid(pts);vals.centroide=`(${c.x.toFixed(1)}, ${c.y.toFixed(1)})`;}
+  addMeasurement('rect',{x:Math.min(x1,x2),y:Math.min(y1,y2),w:W,h:H},vals,pts);
+}
+function finishOval(x1,y1,x2,y2) {
+  const e=ellipseAxes(x1,y1,x2,y2),o=getMO(),vals={};
+  vals['eje mayor']=toReal(2*e.a); vals['eje menor']=toReal(2*e.b);
+  if(o.area)    vals.área=formatArea(e.area);
+  if(o.perim)   vals.perímetro=toReal(e.perim);
+  if(o.circ)    vals.circularidad=circularity(e.area,e.perim).toFixed(4);
+  if(o.feret)   vals.feret=toReal(feretDiameter(ellipsePoints(e.cx,e.cy,e.a,e.b,32)));
+  if(o.centroid)vals.centroide=`(${e.cx.toFixed(1)}, ${e.cy.toFixed(1)})`;
+  addMeasurement('oval',{x:Math.min(x1,x2),y:Math.min(y1,y2),w:Math.abs(x2-x1),h:Math.abs(y2-y1)},vals,ellipsePoints(e.cx,e.cy,e.a,e.b,8));
+}
+function finishPolygon() {
+  const pts=[...currentPoints],o=getMO(),vals={};
+  const area=polygonArea(pts),perim=polygonPerimeter(pts);
+  if(o.area)    vals.área=formatArea(area);
+  if(o.perim)   vals.perímetro=toReal(perim);
+  if(o.circ)    vals.circularidad=circularity(area,perim).toFixed(4);
+  if(o.feret)   vals.feret=toReal(feretDiameter(pts));
+  if(o.centroid){const c=centroid(pts);vals.centroide=`(${c.x.toFixed(1)}, ${c.y.toFixed(1)})`;}
+  addMeasurement('polygon',pts,vals,pts);
+  currentPoints=[];
+}
+function finishFreehand() {
+  if(freehandPath.length<3){freehandPath=[];return;}
+  const pts=[...freehandPath],o=getMO(),vals={};
+  const area=polygonArea(pts),perim=polygonPerimeter(pts);
+  if(o.area)    vals.área=formatArea(area);
+  if(o.perim)   vals.perímetro=toReal(perim);
+  if(o.circ)    vals.circularidad=circularity(area,perim).toFixed(4);
+  if(o.feret)   vals.feret=toReal(feretDiameter(pts));
+  if(o.centroid){const c=centroid(pts);vals.centroide=`(${c.x.toFixed(1)}, ${c.y.toFixed(1)})`;}
+  addMeasurement('freehand',pts,vals,pts);
+  freehandPath=[];
+}
+function finishAngle() {
+  const [p1,v,p2]=currentPoints;
+  addMeasurement('angle',{p1,vertex:v,p2},{
+    ángulo:threePointAngle(p1,v,p2).toFixed(3)+'°',
+    'brazo 1':toReal(dist(p1.x,p1.y,v.x,v.y)),
+    'brazo 2':toReal(dist(p2.x,p2.y,v.x,v.y))
+  },[p1,v,p2]);
+  currentPoints=[];
+}
+function addPointMeasurement(x,y) {
+  addMeasurement('point',{x,y},{
+    x:x.toFixed(1)+' px', y:y.toFixed(1)+' px',
+    x_cal:calibration.calibrated?(x/calibration.pxPerUnit).toFixed(3)+' '+unitLbl():'—',
+    y_cal:calibration.calibrated?(y/calibration.pxPerUnit).toFixed(3)+' '+unitLbl():'—'
+  },[{x,y}]);
+}
+
+// ══════════════════════════════════════════════════════════
+// TABLA DE RESULTADOS
+// ══════════════════════════════════════════════════════════
+function addMeasurement(tool,shape,vals,pts) {
+  mCount++;
+  measurements.push({id:mCount,tool,shape,vals,pts});
+  updateTable(); redrawMeasurements();
+}
+function deleteMeasurement(id) {
+  measurements=measurements.filter(m=>m.id!==id);
+  updateTable(); redrawMeasurements();
+}
+function clearAll() {
+  measurements=[]; mCount=0; currentPoints=[]; freehandPath=[]; calibLine=null; drawing=false;
+  updateTable(); redrawMeasurements();
+}
+
+function tableHTML() {
+  if(!measurements.length)
+    return '<div class="empty-st">Sin mediciones.<br>Dibuja sobre la imagen.</div>';
+  return `<table class="rtable"><thead><tr><th>#</th><th>Tool</th><th>Valores</th><th></th></tr></thead><tbody>`
+    + measurements.map(m=>`<tr>
+      <td class="rn">${m.id}</td>
+      <td><span class="rtool">${TOOL_NAMES[m.tool]||m.tool}</span></td>
+      <td class="rvals">${Object.entries(m.vals).map(([k,v])=>`<b>${k}:</b> ${v}`).join('&nbsp;·&nbsp;')}</td>
+      <td><button class="rdel" onclick="deleteMeasurement(${m.id})">✕</button></td>
+    </tr>`).join('')
+    + '</tbody></table>';
+}
+function updateTable() {
+  const n = measurements.length;
+  ['countBadge','countBadgeM','mCountBadge'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=n;});
+  document.getElementById('resultsInner').innerHTML  = tableHTML();
+  document.getElementById('resultsInnerM').innerHTML = tableHTML();
+}
+
+// ══════════════════════════════════════════════════════════
+// DIBUJO
+// ══════════════════════════════════════════════════════════
+function redrawMeasurements() {
+  mctx.clearRect(0,0,mc.width,mc.height);
+  measurements.forEach((m,i)=>drawMeasurement(m,i+1));
+  if(scaleBarVisible) drawScaleBar();
+  if((currentTool==='polygon'||currentTool==='angle')&&currentPoints.length>0){
+    const last=currentPoints[currentPoints.length-1];
+    drawPolyPreview(currentPoints,last.x,last.y,TOOL_COLORS[currentTool]);
+  }
+}
+
+function drawMeasurement(m,idx) {
+  const col=TOOL_COLORS[m.tool]||'#ffff00';
+  mctx.strokeStyle=col; mctx.fillStyle=col; mctx.lineWidth=1.5;
+  if(m.tool==='line'||m.tool==='calib'){
+    const s=m.shape;
+    drawArrowLine(s.x1,s.y1,s.x2,s.y2,col);
+    drawLabel((s.x1+s.x2)/2,(s.y1+s.y2)/2-8,m.vals.longitud||m.vals.distancia,col);
+  } else if(m.tool==='rect'){
+    const s=m.shape;
+    mctx.strokeRect(s.x,s.y,s.w,s.h);
+    drawCross(s.x+s.w/2,s.y+s.h/2,col);
+    drawLabel(s.x+s.w/2,s.y-8,'#'+idx,col);
+  } else if(m.tool==='oval'){
+    const s=m.shape;
+    mctx.beginPath(); mctx.ellipse(s.x+s.w/2,s.y+s.h/2,s.w/2,s.h/2,0,0,2*Math.PI); mctx.stroke();
+    drawCross(s.x+s.w/2,s.y+s.h/2,col);
+    drawLabel(s.x+s.w/2,s.y-8,'#'+idx,col);
+  } else if(m.tool==='polygon'||m.tool==='freehand'){
+    const pts=m.shape;
+    mctx.beginPath(); pts.forEach((p,i)=>i===0?mctx.moveTo(p.x,p.y):mctx.lineTo(p.x,p.y));
+    mctx.closePath(); mctx.stroke();
+    const c=centroid(pts); drawCross(c.x,c.y,col); drawLabel(c.x,c.y-10,'#'+idx,col);
+  } else if(m.tool==='angle'){
+    const{p1,vertex:v,p2}=m.shape;
+    mctx.beginPath(); mctx.moveTo(p1.x,p1.y); mctx.lineTo(v.x,v.y); mctx.lineTo(p2.x,p2.y); mctx.stroke();
+    [p1,v,p2].forEach(p=>drawDot(p.x,p.y,col));
+    const a1=Math.atan2(p1.y-v.y,p1.x-v.x), a2=Math.atan2(p2.y-v.y,p2.x-v.x);
+    mctx.beginPath(); mctx.arc(v.x,v.y,18,a1,a2); mctx.stroke();
+    drawLabel(v.x+24,v.y-8,m.vals.ángulo,col);
+  } else if(m.tool==='point'){
+    drawCross(m.shape.x,m.shape.y,col,8); drawDot(m.shape.x,m.shape.y,col);
+    drawLabel(m.shape.x+6,m.shape.y-6,'#'+idx,col);
+  }
+}
+
+function drawArrowLine(x1,y1,x2,y2,col) {
+  mctx.beginPath(); mctx.moveTo(x1,y1); mctx.lineTo(x2,y2); mctx.strokeStyle=col; mctx.stroke();
+  const perp=Math.atan2(y2-y1,x2-x1)+Math.PI/2;
+  [[x1,y1],[x2,y2]].forEach(([x,y])=>{
+    mctx.beginPath(); mctx.moveTo(x+5*Math.cos(perp),y+5*Math.sin(perp));
+    mctx.lineTo(x-5*Math.cos(perp),y-5*Math.sin(perp)); mctx.stroke();
+  });
+}
+function drawLinePreview(x1,y1,x2,y2,col) {
+  mctx.strokeStyle=col; mctx.lineWidth=1.5; mctx.setLineDash([4,3]);
+  mctx.beginPath(); mctx.moveTo(x1,y1); mctx.lineTo(x2,y2); mctx.stroke(); mctx.setLineDash([]);
+  drawLabel((x1+x2)/2,(y1+y2)/2-8,toReal(dist(x1,y1,x2,y2)),col);
+}
+function drawCalibPreview(x1,y1,x2,y2) {
+  mctx.strokeStyle='#fff'; mctx.lineWidth=1.5; mctx.setLineDash([4,3]);
+  mctx.beginPath(); mctx.moveTo(x1,y1); mctx.lineTo(x2,y2); mctx.stroke(); mctx.setLineDash([]);
+  drawLabel((x1+x2)/2,(y1+y2)/2-8,dist(x1,y1,x2,y2).toFixed(1)+' px','#fff');
+}
+function drawRectPreview(x,y,w,h,col) {
+  mctx.strokeStyle=col; mctx.lineWidth=1.5; mctx.setLineDash([4,3]);
+  mctx.strokeRect(x,y,w,h); mctx.setLineDash([]);
+  drawLabel(x+w/2,y-8,toReal(Math.abs(w))+' × '+toReal(Math.abs(h)),col);
+}
+function drawOvalPreview(x1,y1,x2,y2,col) {
+  const cx=(x1+x2)/2,cy=(y1+y2)/2,a=Math.abs(x2-x1)/2,b=Math.abs(y2-y1)/2;
+  mctx.strokeStyle=col; mctx.lineWidth=1.5; mctx.setLineDash([4,3]);
+  mctx.beginPath(); mctx.ellipse(cx,cy,a,b,0,0,2*Math.PI); mctx.stroke(); mctx.setLineDash([]);
+  drawLabel(cx,cy-b-8,toReal(2*a)+' × '+toReal(2*b),col);
+}
+function drawPolyPreview(pts,ex,ey,col) {
+  if(!pts.length)return;
+  mctx.strokeStyle=col; mctx.lineWidth=1.5;
+  mctx.beginPath(); mctx.moveTo(pts[0].x,pts[0].y);
+  pts.slice(1).forEach(p=>mctx.lineTo(p.x,p.y));
+  mctx.lineTo(ex,ey); mctx.stroke();
+  pts.forEach(p=>drawDot(p.x,p.y,col));
+}
+
+function drawLabel(x,y,text,col) {
+  if(!text)return;
+  mctx.font='bold 10px "Space Mono",monospace';
+  const w=mctx.measureText(text).width+6;
+  mctx.fillStyle='rgba(0,0,0,.65)'; mctx.fillRect(x-w/2,y-12,w,14);
+  mctx.fillStyle=col; mctx.textAlign='center'; mctx.textBaseline='bottom';
+  mctx.fillText(text,x,y+2); mctx.textAlign='start'; mctx.textBaseline='alphabetic';
+}
+function drawDot(x,y,col,r=3) { mctx.beginPath(); mctx.arc(x,y,r,0,2*Math.PI); mctx.fillStyle=col; mctx.fill(); }
+function drawCross(x,y,col,s=5) {
+  mctx.strokeStyle=col; mctx.lineWidth=1;
+  mctx.beginPath(); mctx.moveTo(x-s,y); mctx.lineTo(x+s,y); mctx.stroke();
+  mctx.beginPath(); mctx.moveTo(x,y-s); mctx.lineTo(x,y+s); mctx.stroke();
+}
+
+// ══════════════════════════════════════════════════════════
+// SCALE BAR
+// ══════════════════════════════════════════════════════════
+function toggleScaleBar() {
+  scaleBarVisible=!scaleBarVisible;
+  document.getElementById('btnScaleBar').classList.toggle('g',scaleBarVisible);
+  redrawMeasurements();
+}
+function drawScaleBar() {
+  if(!calibration.calibrated)return;
+  const targetPx=mc.width*0.15;
+  const targetReal=targetPx/calibration.pxPerUnit;
+  const mag=Math.pow(10,Math.floor(Math.log10(targetReal)));
+  const nice=[1,2,5,10].map(n=>n*mag).find(n=>n*calibration.pxPerUnit>=mc.width*0.08)||mag;
+  const barPx=nice*calibration.pxPerUnit;
+  const bx=mc.width-barPx-16, by=mc.height-26;
+  mctx.fillStyle='rgba(0,0,0,.6)'; mctx.fillRect(bx-6,by-14,barPx+12,26);
+  mctx.fillStyle='#fff'; mctx.lineWidth=2; mctx.strokeStyle='#fff';
+  mctx.fillRect(bx,by+4,barPx,3);
+  [[bx,by],[bx+barPx,by]].forEach(([x,y])=>{mctx.beginPath();mctx.moveTo(x,y);mctx.lineTo(x,y+8);mctx.stroke();});
+  mctx.font='bold 10px "Space Mono",monospace';
+  mctx.textAlign='center'; mctx.textBaseline='bottom';
+  mctx.fillText(nice+' '+calibration.unit,bx+barPx/2,by+1);
+  mctx.textAlign='start'; mctx.textBaseline='alphabetic';
+}
+
+// ══════════════════════════════════════════════════════════
+// CALIBRACIÓN
+// ══════════════════════════════════════════════════════════
+function openSetScale() { document.getElementById('modal').classList.add('show'); }
+function closeModal()    { document.getElementById('modal').classList.remove('show'); }
+document.getElementById('modal').addEventListener('click', e=>{ if(e.target===document.getElementById('modal')) closeModal(); });
+
+function applyScale() {
+  const px=parseFloat(document.getElementById('mPx').value);
+  const real=parseFloat(document.getElementById('mReal').value);
+  const unit=document.getElementById('mUnit').value;
+  if(!px||!real||px<=0||real<=0){alert('Ingresa valores válidos');return;}
+  calibration={pxPerUnit:px/real,unit,calibrated:true};
+  const ratio=(px/real).toFixed(4);
+  ['calibDisplay','calibDisplayM'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=ratio+' px/'+unit;});
+  ['calibDesc','calibDescM'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=`1 ${unit} = ${(px/real).toFixed(3)} px`;});
+  document.getElementById('scaleVal').textContent=ratio+' px/'+unit;
+  calibLine=null; closeModal(); redrawMeasurements();
+}
+function resetCalib() {
+  calibration={pxPerUnit:1,unit:'px',calibrated:false};
+  ['calibDisplay','calibDisplayM'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent='—';});
+  ['calibDesc','calibDescM'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent='Sin calibrar';});
+  document.getElementById('scaleVal').textContent='sin calibrar';
+  redrawMeasurements();
+}
+
+// ══════════════════════════════════════════════════════════
+// ZOOM
+// ══════════════════════════════════════════════════════════
+function changeZoom(delta) {
+  zoom=Math.max(0.25,Math.min(4,zoom+delta));
+  document.getElementById('zoomLbl').textContent=zoom.toFixed(2)+'×';
+  document.getElementById('zoomBadge').textContent=Math.round(zoom*100)+'%';
+  const W=parseFloat(vc.dataset.origW||640), H=parseFloat(vc.dataset.origH||480);
+  resizeCanvases(W,H);
+  if(activeVideoEl&&!captured) vctx.drawImage(activeVideoEl,0,0,vc.width,vc.height);
+  redrawMeasurements();
+}
+
+// ══════════════════════════════════════════════════════════
+// EXPORT CSV
+// ══════════════════════════════════════════════════════════
+function exportCSV() {
+  if(!measurements.length){alert('No hay mediciones');return;}
+  const keys=['#','Herramienta',...new Set(measurements.flatMap(m=>Object.keys(m.vals)))];
+  const rows=[keys.join(','), ...measurements.map(m=>keys.map(k=>{
+    if(k==='#') return m.id;
+    if(k==='Herramienta') return TOOL_NAMES[m.tool]||m.tool;
+    return m.vals[k]!==undefined?'"'+String(m.vals[k]).replace(/"/g,'""')+'"':'';
+  }).join(','))];
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv;charset=utf-8;'}));
+  a.download='micromed_'+new Date().toISOString().slice(0,10)+'.csv';
+  a.click();
+}
+
+// ══════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════
+resizeCanvases(640,480);
+window.addEventListener('resize',()=>{
+  const W=parseFloat(vc.dataset.origW||640),H=parseFloat(vc.dataset.origH||480);
+  resizeCanvases(W,H); redrawMeasurements();
+});
+navigator.mediaDevices.addEventListener('devicechange', populateCameras);
+populateCameras();
+</script>
+</body>
+</html>
